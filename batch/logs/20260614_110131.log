@@ -1,0 +1,11 @@
+2026-06-14 11:01:31,564 [INFO] チャンネル名: クリップ
+2026-06-14 11:01:31,564 [INFO] メッセージ: テスト
+2026-06-14 11:01:31,565 [WARNING] PyNaCl is not installed, voice will NOT be supported
+2026-06-14 11:01:31,565 [WARNING] davey is not installed, voice will NOT be supported
+2026-06-14 11:01:31,565 [INFO] logging in using static token
+2026-06-14 11:01:32,791 [INFO] Shard ID None has connected to Gateway (Session ID: 4273df00c4f1ef7c2b70c88eb9f20ce6).
+2026-06-14 11:01:34,805 [INFO] ログイン成功: codering_bot#3648
+2026-06-14 11:01:34,807 [INFO] 参加済みサーバー: [(1515524530393579532, 'TESTサーバー')]
+2026-06-14 11:01:34,810 [INFO] サーバー: TESTサーバー
+2026-06-14 11:01:34,812 [INFO] 送信先チャンネル: #クリップとハイライト (id=1515524530842636472)
+2026-06-14 11:01:35,117 [INFO] メッセージ送信完了
