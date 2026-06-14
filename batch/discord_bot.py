@@ -12,20 +12,21 @@ Options:
   -h --help   ヘルプを表示する
 """
 
-import asyncio
 import logging
 import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-import discord
+import requests
 from docopt import docopt
 from dotenv import load_dotenv
 
+DISCORD_API = "https://discord.com/api/v10"
+
 
 def setup_logging() -> logging.Logger:
-    logs_dir = Path("logs")
+    logs_dir = Path(__file__).parent / "logs"
     logs_dir.mkdir(exist_ok=True)
 
     log_file = logs_dir / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
@@ -41,52 +42,42 @@ def setup_logging() -> logging.Logger:
     return logging.getLogger(__name__)
 
 
-async def send_discord_message(
+def send_discord_message(
     token: str,
     guild_id: int,
     channel_name: str,
     message: str,
     logger: logging.Logger,
 ) -> None:
-    intents = discord.Intents.default()
-    client = discord.Client(intents=intents)
+    headers = {
+        "Authorization": f"Bot {token}",
+        "Content-Type": "application/json",
+    }
 
-    @client.event
-    async def on_ready() -> None:
-        logger.info(f"ログイン成功: {client.user}")
-        logger.info(f"参加済みサーバー: {[(g.id, g.name) for g in client.guilds]}")
+    resp = requests.get(f"{DISCORD_API}/guilds/{guild_id}/channels", headers=headers)
+    resp.raise_for_status()
 
-        guild = client.get_guild(guild_id)
-        if guild is None:
-            logger.error(f"サーバーが見つかりません: {guild_id}")
-            await client.close()
-            return
+    text_channels = [ch for ch in resp.json() if ch["type"] == 0]
+    matched = [ch for ch in text_channels if channel_name.lower() in ch["name"].lower()]
 
-        logger.info(f"サーバー: {guild.name}")
+    if not matched:
+        logger.error(f"チャンネルが見つかりません: '{channel_name}'")
+        sys.exit(1)
 
-        matched = [
-            ch for ch in guild.text_channels
-            if channel_name.lower() in ch.name.lower()
-        ]
+    channel = matched[0]
+    if len(matched) > 1:
+        names = ", ".join(f"#{c['name']}" for c in matched)
+        logger.warning(f"複数チャンネルが一致しました ({names})。最初の #{channel['name']} を使用します")
 
-        if not matched:
-            logger.error(f"チャンネルが見つかりません: '{channel_name}'")
-            await client.close()
-            return
+    logger.info(f"送信先チャンネル: #{channel['name']} (id={channel['id']})")
 
-        channel = matched[0]
-        if len(matched) > 1:
-            names = ", ".join(f"#{c.name}" for c in matched)
-            logger.warning(f"複数チャンネルが一致しました ({names})。最初の #{channel.name} を使用します")
-
-        logger.info(f"送信先チャンネル: #{channel.name} (id={channel.id})")
-
-        await channel.send(message)
-        logger.info("メッセージ送信完了")
-
-        await client.close()
-
-    await client.start(token)
+    resp = requests.post(
+        f"{DISCORD_API}/channels/{channel['id']}/messages",
+        headers=headers,
+        json={"content": message},
+    )
+    resp.raise_for_status()
+    logger.info("メッセージ送信完了")
 
 
 def main() -> None:
@@ -125,14 +116,12 @@ def main() -> None:
     logger.info(f"チャンネル名: {channel_name}")
     logger.info(f"メッセージ: {preview}")
 
-    asyncio.run(
-        send_discord_message(
-            token=token,
-            guild_id=guild_id,
-            channel_name=channel_name,
-            message=message,
-            logger=logger,
-        )
+    send_discord_message(
+        token=token,
+        guild_id=guild_id,
+        channel_name=channel_name,
+        message=message,
+        logger=logger,
     )
 
 
